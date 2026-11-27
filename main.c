@@ -30,10 +30,12 @@ static bool run_validation(const cli_config_t *cfg, const grid_t result) {
         terminate(&ref);
     }
 
+    double alpha = cfg->heat.diffusivity * cfg->heat.dt / (cfg->heat.h * cfg->heat.h);
+    bool alpha_ok = (alpha > 0.0) && (alpha <= 0.25);
     bool err_ok = (max_err >= 0.0) && (max_err <= VALIDATION_DEFAULT_TOL);
     bool bnd_ok = verify_boundaries(result, cfg->heat.boundary, VALIDATION_DEFAULT_TOL);
     bool uni_ok = (cfg->heat.init_mode != GRID_INIT_UNIFORM) || verify_uniform(result, cfg->heat.background, VALIDATION_DEFAULT_TOL);
-    bool passed = err_ok && bnd_ok && uni_ok;
+    bool passed = err_ok && bnd_ok && uni_ok && alpha_ok;
 
     if (!cfg->csv) {
         const char *uni_str = "";
@@ -41,10 +43,12 @@ static bool run_validation(const cli_config_t *cfg, const grid_t result) {
             uni_str = uni_ok ? ", uniform=OK" : ", uniform=FAIL";
         }
         printf("Validation [%s %zux%zu steps=%zu threads=%d sched=%s init=%s]: %s "
-               "(e_inf=%.3e, boundaries=%s%s)\n",
+               "(e_inf=%.3e, alpha=%.4f [%s], boundaries=%s%s)\n",
                cfg->mode == MODE_SERIAL ? "serial" : "parallel",
                cfg->heat.x, cfg->heat.y, cfg->heat.K, cfg->threads,
-               cli_schedule_name(cfg->schedule), cli_init_name(cfg->heat.init_mode), passed ? "PASS" : "FAIL", max_err, bnd_ok ? "OK" : "FAIL", uni_str);
+               cli_schedule_name(cfg->schedule), cli_init_name(cfg->heat.init_mode),
+               passed ? "PASS" : "FAIL", max_err, alpha, alpha_ok ? "OK" : "FAIL",
+               bnd_ok ? "OK" : "FAIL", uni_str);
     }
 
     return passed;

@@ -196,9 +196,16 @@ clean:
 
 .PHONY: clean-results
 clean-results:
+ifdef DIR
+	@case "$(DIR)" in \
+		raw|processed|plots) rm -rf results/$(DIR)/* && echo "Cleaned results/$(DIR)/" ;; \
+		*) echo "Error: DIR must be raw, processed, or plots" >&2; exit 1 ;; \
+	esac
+else
 	rm -rf results/raw/*
 	rm -rf results/processed/*
 	rm -rf results/plots/*
+endif
 
 # ----------------------------------------------------------------------------
 # Help
@@ -232,4 +239,4 @@ help:
 	@echo ""
 	@echo "Cleanup:"
 	@echo "  make clean"
-	@echo "  make clean-results"
+	@echo "  make clean-results [DIR=raw|processed|plots]"
