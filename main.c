@@ -40,6 +40,8 @@ int main(void) {
         return -1;
     }
 
+    printf("Elapsed time: %.6f s\n", timer_elapsed(&experiment.timer));
+
     terminate(&experiment);
     
     return 0;

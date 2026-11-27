@@ -21,22 +21,66 @@ void grid_dlloc(grid_t* grid) {
     grid->data = NULL;
 }
 
-void grid_init(grid_t grid, const double *const boundary_value) {
+static double init_cell_value(grid_init_mode_t mode, size_t x, size_t y, size_t i, size_t j, double background, double hot_value) {
+    switch (mode) {
+    case GRID_INIT_HOT_CENTER: {
+        size_t x_lo = x / 4, x_hi = x - x / 4;
+        size_t y_lo = y / 4, y_hi = y - y / 4;
+        if (i >= x_lo && i < x_hi && j >= y_lo && j < y_hi)
+            return hot_value;
+        return background;
+    }
+    case GRID_INIT_UNIFORM:
+        return background;
+    case GRID_INIT_DEFAULT:
+    default:
+        return (double)((i * j) % 39) * 2.5;
+    }
+}
+
+void grid_init_mode(grid_t grid, grid_init_mode_t mode, const double *const boundary_value, double background, double hot_value) {
     if (grid.data == NULL) {
+        GRID_ERROR_CODE = NOT_ALLOCATED;
+        return; 
+    }
+
+    bool has_boundary_value = boundary_value ? true : false;
+    const double value = has_boundary_value ? *boundary_value : 0.0;
+    
+    for (size_t i = 0; i < grid.X; i++) {
+        for (size_t j = 0; j < grid.Y; j++) {
+            if (has_boundary_value && (i == 0 || j == 0 || i == grid.X - 1 || j == grid.Y - 1))
+                grid_store(grid, i, j, value);
+            else {
+                double heat = init_cell_value(mode, grid.X, grid.Y, i, j, background, hot_value);
+                grid_store(grid, i, j, heat);
+            }
+        }
+    }
+}
+
+void grid_init(grid_t grid, const double *const boundary_value) {
+    grid_init_mode(grid, GRID_INIT_DEFAULT, boundary_value, 0.0, 0.0);
+}
+
+// must be called in a parallel region
+void grid_init_mode_parallel(grid_t grid, grid_init_mode_t mode, const double *const boundary_value, double background, double hot_value) {
+    if (grid.data == NULL) {
+        #pragma omp atomic write
         GRID_ERROR_CODE = NOT_ALLOCATED;
         return; 
     }   
 
-    bool has_boundary_value = boundary_value? true: false;
-    const double value = has_boundary_value? *boundary_value: 0;
-    
-    for(size_t i = 0; i < grid.X; i++) {
-        for(size_t j = 0; j < grid.Y; j++) {
-            if (has_boundary_value && (i == 0 || j == 0 || i == grid.X - 1 || j == grid.Y - 1)) 
-                grid_store(grid, i, j, value);
+    bool has_boundary_value = boundary_value ? true : false;
+    const double value = has_boundary_value ? *boundary_value : 0.0;
 
+    #pragma omp for schedule(runtime) collapse(2)
+    for (size_t i = 0; i < grid.X; i++) {
+        for (size_t j = 0; j < grid.Y; j++) {
+            if (has_boundary_value && (i == 0 || j == 0 || i == grid.X - 1 || j == grid.Y - 1))
+                grid_store(grid, i, j, value);
             else {
-                double heat = (double)((i * j) % 39) * 2.5;
+                double heat = init_cell_value(mode, grid.X, grid.Y, i, j, background, hot_value);
                 grid_store(grid, i, j, heat);
             }
         }
@@ -45,27 +89,7 @@ void grid_init(grid_t grid, const double *const boundary_value) {
 
 // must be called in a parallel region
 void grid_init_parallel(grid_t grid, const double *const boundary_value) {
-    if (grid.data == NULL) {
-        #pragma omp atomic write
-        GRID_ERROR_CODE = NOT_ALLOCATED;
-        return; 
-    }   
-
-    bool has_boundary_value = boundary_value? true: false;
-    const double value = has_boundary_value? *boundary_value: 0;
-
-    #pragma omp for schedule(static) collapse(2) 
-    for(size_t i = 0; i < grid.X; i++) {
-        for(size_t j = 0; j < grid.Y; j++) {
-            if (has_boundary_value && (i == 0 || j == 0 || i == grid.X - 1 || j == grid.Y - 1)) 
-                grid_store(grid, i, j, value);
-
-            else {
-                double heat = (double)((i * j) % 39) * 2.5;
-                grid_store(grid, i, j, heat);
-            }
-        }   
-    }
+    grid_init_mode_parallel(grid, GRID_INIT_DEFAULT, boundary_value, 0.0, 0.0);
 }
 
 void grid_copy(const grid_t a, grid_t b) {

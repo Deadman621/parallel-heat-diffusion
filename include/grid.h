@@ -16,6 +16,12 @@ enum GridErrors {
     GRID_NOT_EMPTY
 };
 
+typedef enum GridInitMode {
+    GRID_INIT_DEFAULT = 0,
+    GRID_INIT_HOT_CENTER,
+    GRID_INIT_UNIFORM
+} grid_init_mode_t;
+
 typedef struct Grid {
     size_t X;
     size_t Y;
@@ -26,9 +32,11 @@ void grid_alloc(grid_t* grid);
 void grid_dlloc(grid_t* grid);
 
 void grid_init(grid_t grid, const double *const boundary_value);
+void grid_init_mode(grid_t grid, grid_init_mode_t mode, const double *const boundary_value, double background, double hot_value);
 void grid_copy(const grid_t a, grid_t b);
 
 void grid_init_parallel(grid_t grid, const double *const boundary_value);
+void grid_init_mode_parallel(grid_t grid, grid_init_mode_t mode, const double *const boundary_value, double background, double hot_value);
 void grid_copy_parallel(const grid_t a, grid_t b);
 
 double grid_fetch(const grid_t grid, size_t i, size_t j);

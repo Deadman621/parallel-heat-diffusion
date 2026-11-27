@@ -41,7 +41,7 @@ void forward_parallel(const state_t A, state_t *const B) {
     size_t y = A.domain.Y;
     
     if (x >= 3 && y >= 3) {
-        #pragma omp for schedule(static) collapse(2)
+        #pragma omp for schedule(runtime) collapse(2)
         for(size_t i = 1; i < x - 1; i++) {
             for(size_t j = 1; j < y - 1; j++) {
                 double cell = forward_cell(A, i, j);
