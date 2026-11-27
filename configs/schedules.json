@@ -1,0 +1,9 @@
+[
+  { "name": "static_default",  "size": 1024, "steps": 500, "threads": [1, 2, 4, 8, 16], "schedule": "static",  "chunk": 0,   "runs": 3, "serial_baseline": true },
+  { "name": "static_64",       "size": 1024, "steps": 500, "threads": [1, 2, 4, 8, 16], "schedule": "static",  "chunk": 64,  "runs": 3, "serial_baseline": true },
+  { "name": "dynamic_default", "size": 1024, "steps": 500, "threads": [1, 2, 4, 8, 16], "schedule": "dynamic", "chunk": 0,   "runs": 3, "serial_baseline": true },
+  { "name": "dynamic_32",      "size": 1024, "steps": 500, "threads": [1, 2, 4, 8, 16], "schedule": "dynamic", "chunk": 32,  "runs": 3, "serial_baseline": true },
+  { "name": "dynamic_256",     "size": 1024, "steps": 500, "threads": [1, 2, 4, 8, 16], "schedule": "dynamic", "chunk": 256, "runs": 3, "serial_baseline": true },
+  { "name": "guided_default",  "size": 1024, "steps": 500, "threads": [1, 2, 4, 8, 16], "schedule": "guided",  "chunk": 0,   "runs": 3, "serial_baseline": true },
+  { "name": "guided_32",       "size": 1024, "steps": 500, "threads": [1, 2, 4, 8, 16], "schedule": "guided",  "chunk": 32,  "runs": 3, "serial_baseline": true }
+]

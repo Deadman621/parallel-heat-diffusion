@@ -55,6 +55,13 @@ dkms.conf
 # debug information files
 *.dwo
 
+# Python
+__pycache__/
+*.py[cod]
+
 # IDE
 .vscode/
 .idea/
+.clangd
+
+results/

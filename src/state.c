@@ -1,7 +1,7 @@
 #include<grid.h>
 #include<state.h>
 
-double forward_cell(state_t S, size_t i, size_t j) {
+static double forward_cell(state_t S, size_t i, size_t j) {
     grid_t data = S.domain;
     
     double T = grid_fetch(data, i, j);

@@ -2,7 +2,6 @@
 #include<grid.h>
 
 #include<stdio.h>
-#include<stdlib.h>
 
 size_t HEAT_ERROR_CODE = 0;
 
@@ -132,6 +131,12 @@ state_t simulate_parallel(heat_t* config) {
     timer_stop(&config->timer);
 
     return states[K & 1];
+}
+
+void save_to_file(heat_t config, state_t state) {
+    char filename[128];
+    snprintf(filename, sizeof(filename), "heat_%zux%zu_step%zu.bin", config.x, config.y, state.k);
+    grid_store_file(state.domain, filename);
 }
 
 void terminate(heat_t* config) {

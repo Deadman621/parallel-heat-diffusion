@@ -1,0 +1,5 @@
+[
+  { "name": "C1", "size": 1024, "steps": 1000, "threads": [1, 2, 4, 8, 16], "runs": 3, "serial_baseline": true },
+  { "name": "C2", "size": 2048, "steps": 1000, "threads": [1, 2, 4, 8, 16], "runs": 3, "serial_baseline": true },
+  { "name": "C3", "size": 4096, "steps": 1000, "threads": [1, 2, 4, 8, 16], "runs": 3, "serial_baseline": true }
+]

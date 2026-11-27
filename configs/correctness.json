@@ -1,0 +1,15 @@
+[
+  { "name": "square_64_1thread",        "size": 64, "steps": 100, "threads": 1, "init": "default",    "validate": true },
+  { "name": "square_64_2threads",       "size": 64, "steps": 100, "threads": 2, "init": "default",    "validate": true },
+  { "name": "square_64_4threads",       "size": 64, "steps": 100, "threads": 4, "init": "default",    "validate": true },
+  { "name": "uniform_temp_invariance",  "size": 64, "steps": 100, "threads": 4, "init": "uniform",    "boundary": 25.0, "background": 25.0, "validate": true },
+  { "name": "hot_center_diffusion",     "size": 64, "steps": 100, "threads": 4, "init": "hot_center", "boundary": 5.0,  "background": 20.0, "hot": 100.0, "validate": true },
+  { "name": "rectangular_23x41_wide",   "rows": 23, "cols": 41, "steps": 50, "threads": 4, "init": "hot_center", "boundary": 2.5, "background": 10.0, "hot": 80.0, "validate": true },
+  { "name": "rectangular_41x23_tall",   "rows": 41, "cols": 23, "steps": 50, "threads": 4, "init": "default", "validate": true },
+  { "name": "fine_grid_spacing_h0.5",   "size": 32, "steps": 50,  "threads": 4, "init": "hot_center", "h": 0.5, "dt": 0.05, "background": 10.0, "hot": 100.0, "validate": true },
+  { "name": "coarse_grid_spacing_h2.0", "size": 32, "steps": 50,  "threads": 4, "init": "default",    "h": 2.0, "dt": 0.8,  "validate": true },
+  { "name": "dynamic_schedule_chunk16", "size": 64, "steps": 50,  "threads": 4, "schedule": "dynamic", "chunk": 16, "init": "hot_center", "background": 15.0, "hot": 100.0, "validate": true },
+  { "name": "guided_schedule_default",  "size": 64, "steps": 50,  "threads": 4, "schedule": "guided",  "chunk": 0,  "init": "default", "validate": true },
+  { "name": "min_interior_grid_3x3",    "size": 3,  "steps": 20,  "threads": 4, "init": "hot_center", "boundary": 1.0, "background": 5.0, "hot": 50.0, "validate": true },
+  { "name": "boundary_only_grid_2x2",   "size": 2,  "steps": 20,  "threads": 4, "init": "default",    "boundary": 3.0, "validate": true }
+]

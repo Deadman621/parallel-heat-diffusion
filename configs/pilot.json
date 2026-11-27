@@ -1,0 +1,5 @@
+[
+  { "name": "C1_pilot", "size": 256,  "steps": 50, "threads": [1, 2, 4], "runs": 3, "serial_baseline": true },
+  { "name": "C2_pilot", "size": 512,  "steps": 50, "threads": [1, 2, 4], "runs": 3, "serial_baseline": true },
+  { "name": "C3_pilot", "size": 1024, "steps": 50, "threads": [1, 2, 4], "runs": 3, "serial_baseline": true }
+]

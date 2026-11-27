@@ -3,10 +3,20 @@
 #include<stdio.h>
 #include<stdlib.h>
 #include<stdbool.h>
+#include<stdint.h>
 
 size_t GRID_ERROR_CODE = NO_ERROR;
 
 void grid_alloc(grid_t* grid) {
+    if (grid == NULL) {
+        GRID_ERROR_CODE = ALLOCATION_ERROR;
+        return;
+    }
+    if (grid->X > 0 && grid->Y > SIZE_MAX / grid->X) {
+        grid->data = NULL;
+        GRID_ERROR_CODE = ALLOCATION_ERROR;
+        return;
+    }
     size_t grid_dims = grid->X * grid->Y;
     grid->data = calloc(grid_dims, sizeof(double));
     if (grid->data == NULL) 
@@ -169,24 +179,21 @@ void grid_fetch_file(grid_t *grid, const char *const file) {
     }
 
     // read metadata
-    size_t read;
-
-    read = fread(grid, sizeof(size_t), 2, fp);
-    if (read != 2) {
+    if (fread(&grid->X, sizeof(size_t), 1, fp) != 1 ||
+        fread(&grid->Y, sizeof(size_t), 1, fp) != 1) {
         GRID_ERROR_CODE = FILE_READ_ERROR;
         fclose(fp);
         return;
     }
 
-    size_t grid_size = grid->X * grid->Y;
-    
     grid_alloc(grid);
-    if (GRID_ERROR_CODE == ALLOCATION_ERROR) {
+    if (grid->data == NULL) {
         fclose(fp);
         return;
     }
 
-    read = fread(grid->data, sizeof(double), grid_size, fp);
+    size_t grid_size = grid->X * grid->Y;
+    size_t read = fread(grid->data, sizeof(double), grid_size, fp);
     
     if (read != grid_size) {
         GRID_ERROR_CODE = FILE_READ_ERROR;
@@ -214,18 +221,15 @@ void grid_store_file(const grid_t grid, const char *const file) {
     }
 
     // write metadata
-    size_t written;
-
-    written = fwrite(&grid, sizeof(size_t), 2, fp);
-    if (written != 2) {
+    if (fwrite(&grid.X, sizeof(size_t), 1, fp) != 1 ||
+        fwrite(&grid.Y, sizeof(size_t), 1, fp) != 1) {
         GRID_ERROR_CODE = FILE_WRITE_ERROR;
         fclose(fp);
         return;
     }
 
     size_t grid_size = grid.X * grid.Y;
-
-    written = fwrite(grid.data, sizeof(double), grid_size, fp);
+    size_t written = fwrite(grid.data, sizeof(double), grid_size, fp);
     
     if (written != grid_size) {
         GRID_ERROR_CODE = FILE_WRITE_ERROR;

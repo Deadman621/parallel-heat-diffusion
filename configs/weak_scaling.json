@@ -1,0 +1,6 @@
+[
+  { "name": "weak_p1",  "size": 1024, "steps": 1000, "threads": 1,  "runs": 3, "serial_baseline": true, "combine": true },
+  { "name": "weak_p4",  "size": 2048, "steps": 1000, "threads": 4,  "runs": 3, "serial_baseline": true, "combine": true },
+  { "name": "weak_p8",  "size": 2896, "steps": 1000, "threads": 8,  "runs": 3, "serial_baseline": true, "combine": true },
+  { "name": "weak_p16", "size": 4096, "steps": 1000, "threads": 16, "runs": 3, "serial_baseline": true, "combine": true }
+]

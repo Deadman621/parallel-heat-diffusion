@@ -1,0 +1,3 @@
+[
+  { "name": "C3_strong", "size": 4096, "steps": 1000, "threads": [1, 2, 4, 8, 16], "runs": 3, "serial_baseline": true }
+]
