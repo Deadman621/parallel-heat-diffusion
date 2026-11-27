@@ -39,4 +39,4 @@ void grid_store_file(const grid_t grid, const char *const file);
 
 void grid_show(const grid_t grid);
 
-void grid_error(char *str, size_t size, const size_t GRID_ERROR_CODE);
+void grid_error(char *str, size_t size, const size_t error);

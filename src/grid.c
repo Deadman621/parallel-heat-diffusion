@@ -96,7 +96,7 @@ void grid_copy_parallel(const grid_t a, grid_t b) {
 
     if (a.X != b.X || a.Y != b.Y) {
         #pragma omp atomic write
-        GRID_ERROR_CODE = NOT_ALLOCATED;
+        GRID_ERROR_CODE = DIMENSIONAL_MISMATCH;
         return;
     }
 
@@ -116,7 +116,7 @@ double grid_fetch(const grid_t grid, size_t i, size_t j) {
         return 0.0;    
     }
 
-    size_t index = i * grid.X + j;
+    size_t index = i * grid.Y + j;
     return grid.data[index];
 }
 
@@ -127,7 +127,7 @@ void grid_store(grid_t grid, size_t i, size_t j, double value) {
         return;    
     }
         
-    size_t index = i * grid.X + j;
+    size_t index = i * grid.Y + j;
     grid.data[index] = value;
 }
 
@@ -177,8 +177,10 @@ void grid_fetch_file(grid_t *grid, const char *const file) {
 }
 
 void grid_store_file(const grid_t grid, const char *const file) {
-    if (grid.data == NULL)
+    if (grid.data == NULL) {
+        GRID_ERROR_CODE = NOT_ALLOCATED;
         return;
+    }
 
     FILE *fp = fopen(file, "wb");
     
@@ -220,7 +222,7 @@ void grid_show(const grid_t grid) {
     for(size_t i = 0; i < grid.X; i++) {
         printf("[");
         for(size_t j = 0; j < grid.Y; j++) {
-            size_t index = i * grid.X + j;
+            size_t index = i * grid.Y + j;
             if (j == grid.Y - 1)
                 printf("%5.2f", grid.data[index]);
             else 
@@ -234,38 +236,38 @@ void grid_show(const grid_t grid) {
 void grid_error(char *str, size_t size, const size_t error) {
     if (!str) return;
     switch (error) {
-    case 1:
+    case ALLOCATION_ERROR:
         snprintf(str, size, "Grid: Memory Allocation Error");
         break;
 
-    case 2:
+    case NOT_ALLOCATED:
         snprintf(str, size, "Grid: Not Allocated");
         break;
 
-    case 3:
+    case OUT_OF_BOUNDS:
         snprintf(str, size, "Grid: Out of Bounds");
         break;
 
-    case 4:
+    case DIMENSIONAL_MISMATCH:
         snprintf(str, size, "Grid: Dimensional Mismatch");
         break;
 
-    case 5:
+    case FILE_OPEN_ERROR:
         snprintf(str, size, "Grid: File Open Error");
         break;
 
-    case 6:
-        snprintf(str, size, "Grid: File Write Error");
-        break;
-    
-    case 7:
+    case FILE_READ_ERROR:
         snprintf(str, size, "Grid: File Read Error");
         break;
 
-    case 8:
+    case FILE_WRITE_ERROR:
+        snprintf(str, size, "Grid: File Write Error");
+        break;
+
+    case GRID_NOT_EMPTY:
         snprintf(str, size, "Grid: Not Empty");
         break;
-    
+
     default:
         snprintf(str, size, "Grid: No Errors");
         break;

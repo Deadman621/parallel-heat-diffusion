@@ -29,7 +29,7 @@ int main(void) {
     
     #pragma omp parallel shared(GRID_ERROR_CODE, HEAT_ERROR_CODE)
     {
-        simulate_parallel(experiment);
+        simulate_parallel(&experiment);
     }
 
     if (GRID_ERROR_CODE) {
