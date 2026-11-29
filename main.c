@@ -20,6 +20,7 @@ static bool run_validation(const cli_config_t *cfg, const grid_t result) {
         ref.states[0].domain.data = NULL;
         ref.states[1].domain.data = NULL;
         ref.verbose = false;
+        ref.parallel_init = false; // the reference stays fully serial
         create_initial_state(&ref, NULL, NULL);
         if (HEAT_ERROR_CODE || GRID_ERROR_CODE) {
             terminate(&ref);
@@ -64,6 +65,7 @@ int main(int argc, char **argv) {
 
     HEAT_ERROR_CODE = NO_HEAT_ERROR;
     GRID_ERROR_CODE = NO_ERROR;
+    cfg.heat.parallel_init = (cfg.mode == MODE_PARALLEL);
 
     create_initial_state(&cfg.heat, NULL, NULL);
     if (HEAT_ERROR_CODE) {

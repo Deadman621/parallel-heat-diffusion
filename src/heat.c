@@ -76,8 +76,18 @@ state_t create_initial_state(heat_t* config, char* load_from_file, const grid_t 
             return error;
         }
 
-        grid_init_mode(d1, config->init_mode, &config->boundary, config->background, config->hot_value);
-        grid_init_mode(d2, config->init_mode, &config->boundary, config->background, config->hot_value);
+        if (config->parallel_init) {
+            // Same team and schedule as the stencil loop, so each page is first touched
+            // by the thread that later updates it. Runs before the timer starts.
+            #pragma omp parallel
+            {
+                grid_init_mode_parallel(d1, config->init_mode, &config->boundary, config->background, config->hot_value);
+                grid_init_mode_parallel(d2, config->init_mode, &config->boundary, config->background, config->hot_value);
+            }
+        } else {
+            grid_init_mode(d1, config->init_mode, &config->boundary, config->background, config->hot_value);
+            grid_init_mode(d2, config->init_mode, &config->boundary, config->background, config->hot_value);
+        }
     }
 
     state_t a = {d1, 0, alpha}, b = {d2, 0, alpha};
@@ -128,7 +138,10 @@ state_t simulate_parallel(heat_t* config) {
     }
 
     #pragma omp single
-    timer_stop(&config->timer);
+    {
+        timer_stop(&config->timer);
+        states[K & 1].k += K; // both states start at k = 0; the single's barrier publishes this
+    }
 
     return states[K & 1];
 }

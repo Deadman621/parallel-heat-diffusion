@@ -4,6 +4,7 @@
 #include<stdlib.h>
 #include<stdbool.h>
 #include<stdint.h>
+#include<string.h>
 
 size_t GRID_ERROR_CODE = NO_ERROR;
 
@@ -84,7 +85,7 @@ void grid_init_mode_parallel(grid_t grid, grid_init_mode_t mode, const double *c
     bool has_boundary_value = boundary_value ? true : false;
     const double value = has_boundary_value ? *boundary_value : 0.0;
 
-    #pragma omp for schedule(runtime) collapse(2)
+    #pragma omp for schedule(runtime)
     for (size_t i = 0; i < grid.X; i++) {
         for (size_t j = 0; j < grid.Y; j++) {
             if (has_boundary_value && (i == 0 || j == 0 || i == grid.X - 1 || j == grid.Y - 1))
@@ -113,12 +114,7 @@ void grid_copy(const grid_t a, grid_t b) {
         return;
     }
 
-    for(size_t i = 0; i < a.X; i++) {
-        for(size_t j = 0; j < a.Y; j++) {
-            double p = grid_fetch(a, i, j);
-            grid_store(b, i, j, p);
-        }
-    }
+    memcpy(b.data, a.data, a.X * a.Y * sizeof(double));
 }
 
 void grid_copy_parallel(const grid_t a, grid_t b) {
@@ -134,7 +130,7 @@ void grid_copy_parallel(const grid_t a, grid_t b) {
         return;
     }
 
-    #pragma omp for schedule(static) collapse(2) 
+    #pragma omp for schedule(static)
     for(size_t i = 0; i < a.X; i++) {
         for(size_t j = 0; j < a.Y; j++) {
             double p = grid_fetch(a, i, j);

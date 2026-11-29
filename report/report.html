@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parallel Heat Diffusion on a 2D Grid: Project Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 24mm 21mm 22mm 21mm;
+    @top-left   { content: "Project Report"; font: 9.5pt "P052", serif; color: #444; vertical-align: bottom; padding-bottom: 4pt; border-bottom: 0.5pt solid #777; }
+    @top-center { content: ""; vertical-align: bottom; border-bottom: 0.5pt solid #777; }
+    @top-right  { content: "Parallel Heat Diffusion on a 2D Grid"; font: 9.5pt "P052", serif; color: #444; vertical-align: bottom; padding-bottom: 4pt; border-bottom: 0.5pt solid #777; }
+    @bottom-center { content: counter(page); font: 9.5pt "P052", serif; color: #444; }
+  }
+  @page :first {
+    counter-increment: page 0;
+    @top-left { content: none; border: none; }
+    @top-center { content: none; border: none; }
+    @top-right { content: none; border: none; }
+    @bottom-center { content: none; }
+  }
+
+  :root { --sans: "Nimbus Sans", "Liberation Sans", sans-serif; --serif: "P052", "Palatino Linotype", serif; --mono: "Liberation Mono", "DejaVu Sans Mono", monospace; }
+  html { font-family: var(--serif); font-size: 10.5pt; line-height: 1.38; color: #1a1a1a; }
+  body { margin: 0; }
+  p { margin: 0 0 6pt; text-align: justify; hyphens: auto; }
+  a { color: #2c5aa0; text-decoration: none; }
+  code, .mono { font-family: var(--mono); font-size: 0.86em; }
+  h2 { font-family: var(--sans); font-size: 12.5pt; font-weight: bold; margin: 15pt 0 6pt; break-after: avoid; }
+  h3 { font-family: var(--sans); font-size: 10.5pt; font-weight: bold; margin: 10pt 0 4pt; break-after: avoid; }
+  h2 .n, h3 .n { display: inline-block; min-width: 1.6em; }
+  ul, ol { margin: 0 0 6pt; padding-left: 1.4em; }
+  li { margin-bottom: 2pt; text-align: justify; }
+  math { font-family: "P052", serif; font-size: 1.05em; }
+  math[display="block"] { margin: 8pt 0; }
+
+  /* title page, laid out like the proposal */
+  .cover { height: 247mm; display: flex; flex-direction: column; align-items: center; text-align: center; break-after: page; }
+  .cover .course { font: bold 9pt var(--sans); letter-spacing: 0.02em; margin-top: 26mm; }
+  .cover .kind { font: 11pt var(--sans); color: #555; margin-top: 46mm; letter-spacing: 0.03em; }
+  .cover h1 { font-family: var(--serif); font-size: 34pt; line-height: 1.18; margin: 14mm 0 0; }
+  .cover .sub { color: #555; font-size: 12pt; margin-top: 9mm; }
+  .cover .gm { font: bold 9pt var(--sans); margin-top: 40mm; }
+  .cover table { margin-top: 7mm; border-collapse: collapse; font-size: 12pt; text-align: left; }
+  .cover td { padding: 2.5pt 0; }
+  .cover td + td { padding-left: 20pt; color: #666; }
+  .cover .foot { margin-top: auto; color: #555; font-size: 10.5pt; line-height: 1.6; margin-bottom: 8mm; }
+
+  /* booktabs-style tables */
+  table.bt { border-collapse: collapse; margin: 4pt auto 10pt; font-size: 9.5pt; line-height: 1.3; break-inside: avoid; }
+  table.bt caption { caption-side: top; font-size: 9.5pt; margin-bottom: 5pt; }
+  table.bt thead tr:first-child th { border-top: 1pt solid #000; }
+  table.bt thead th { border-bottom: 0.5pt solid #000; font-weight: bold; padding: 3pt 7pt; text-align: left; }
+  table.bt td { padding: 2pt 7pt; vertical-align: top; }
+  table.bt tbody tr:last-child td { border-bottom: 1pt solid #000; }
+  table.bt .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.bt.long { break-inside: auto; }
+  table.ident.names td:first-child { font: bold 10.5pt var(--serif); }
+  table.bt th.r { text-align: right; }
+  table.bt .c { text-align: center; }
+  table.bt tr.sep td { border-top: 0.5pt solid #999; }
+  table.bt th.sans, table.bt td.sans { font-family: var(--sans); font-weight: bold; }
+  table.full { width: 100%; }
+  .lab { font-weight: bold; }
+
+  table.ident { border-collapse: collapse; margin: 2pt 0 6pt 8pt; }
+  table.ident td { padding: 1.5pt 0; }
+  table.ident td:first-child { font: bold 10pt var(--sans); width: 115pt; }
+
+  figure { margin: 8pt 0 10pt; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 9.5pt; margin-top: 4pt; text-align: center; }
+  .diagram text { font-family: var(--sans); font-size: 9px; fill: #111; }
+  .diagram .small { font-size: 8px; }
+  .diagram .mono { font-family: var(--mono); font-size: 8.5px; }
+  .keep { break-inside: avoid; }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="course">PARALLEL &amp; DISTRIBUTED COMPUTING</div>
+  <div class="kind">PROJECT REPORT</div>
+  <h1>Parallel Heat Diffusion<br>on a 2D Grid</h1>
+  <div class="sub">Optimization, benchmarking, and results of a shared-memory stencil solver</div>
+  <div class="gm">GROUP MEMBERS</div>
+  <table>
+    <tr><td>Syed Affan Basit</td><td>23K-0799</td></tr>
+    <tr><td>Muhammad Saad Bin Khalid</td><td>23K-0797</td></tr>
+    <tr><td>Muhammad Hadi Abbas</td><td>23K-0927</td></tr>
+  </table>
+  <div class="foot">National University of Computer &amp; Emerging Sciences<br>November 28, 2026</div>
+</section>
+
+<h2><span class="n">1</span>Project Identification</h2>
+<table class="ident">
+  <tr><td>Project title</td><td>Parallel Heat Diffusion on a 2D Grid</td></tr>
+  <tr><td>Section</td><td>B(CS)-7E</td></tr>
+  <tr><td>Repository</td><td><a href="https://github.com/Deadman621/parallel-heat-diffusion">parallel-heat-diffusion</a></td></tr>
+</table>
+
+<h2><span class="n">2</span>Summary</h2>
+<p>This report covers the optimization and performance evaluation of the serial and OpenMP solvers for the two-dimensional heat equation described in our proposal. The main findings are:</p>
+<ul>
+  <li>All 13 correctness cases pass. For every thread count and schedule the parallel grid equals the serial grid exactly (<i>e</i><sub>&infin;</sub> = 0), and the optimized code produces the same grids, bit for bit, as the original code.</li>
+  <li>The original stencil spent most of its time in function calls. Replacing them with direct row-pointer indexing made the serial solver 8.6 times faster on a 1024 &times; 1024 grid (1.972 s to 0.230 s for 200 steps). Four smaller changes complete the optimization work: row-block partitioning, one barrier per time step, parallel first-touch initialization, and a bulk grid copy.</li>
+  <li>After optimization, the three proposal configurations C1, C2 and C3 (1024<sup>2</sup>, 2048<sup>2</sup> and 4096<sup>2</sup> cells, 1,000 steps) are limited by memory bandwidth, not by the processor. C3 takes 26.2 s on one thread and 26.0 s on four. The kernel moves about 10 GB/s, close to the 12.3 GB/s that the laptop's memory delivers in a STREAM triad test, and a single core already reaches that rate.</li>
+  <li>When the grid fits in cache, the same code scales well: a 512 &times; 512 grid runs 3.82 times faster on 4 threads, an efficiency of 0.96.</li>
+</ul>
+<p>All measurements were made on a 4-core Intel laptop rather than the 8-core AMD machine named in the proposal. Section 6 describes the machine and how this affects the results.</p>
+
+<h2><span class="n">3</span>Problem and Numerical Method</h2>
+<p>The solver advances the two-dimensional heat equation on an <i>X</i> &times; <i>Y</i> grid with the explicit five-point finite-difference stencil proposed in the project proposal. At each time step <i>k</i>, every interior cell (1 &le; <i>i</i> &lt; <i>X</i> &minus; 1, 1 &le; <i>j</i> &lt; <i>Y</i> &minus; 1) is updated as</p>
+<math display="block">
+  <msubsup><mi>T</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mrow><mo>(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></msubsup>
+  <mo>=</mo>
+  <msubsup><mi>T</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mrow><mo>(</mo><mi>k</mi><mo>)</mo></mrow></msubsup>
+  <mo>+</mo><mi>&alpha;</mi>
+  <mrow><mo>(</mo>
+  <msubsup><mi>T</mi><mrow><mi>i</mi><mo>&minus;</mo><mn>1</mn><mo>,</mo><mi>j</mi></mrow><mrow><mo>(</mo><mi>k</mi><mo>)</mo></mrow></msubsup><mo>+</mo>
+  <msubsup><mi>T</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>j</mi></mrow><mrow><mo>(</mo><mi>k</mi><mo>)</mo></mrow></msubsup><mo>+</mo>
+  <msubsup><mi>T</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>&minus;</mo><mn>1</mn></mrow><mrow><mo>(</mo><mi>k</mi><mo>)</mo></mrow></msubsup><mo>+</mo>
+  <msubsup><mi>T</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>+</mo><mn>1</mn></mrow><mrow><mo>(</mo><mi>k</mi><mo>)</mo></mrow></msubsup><mo>&minus;</mo>
+  <mn>4</mn><msubsup><mi>T</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mrow><mo>(</mo><mi>k</mi><mo>)</mo></mrow></msubsup>
+  <mo>)</mo></mrow><mo>,</mo>
+  <mspace width="1.5em"/>
+  <mi>&alpha;</mi><mo>=</mo><mfrac><mrow><mi>&kappa;</mi><mi>&Delta;</mi><mi>t</mi></mrow><msup><mi>h</mi><mn>2</mn></msup></mfrac><mo>.</mo>
+</math>
+<p>Here <i>&kappa;</i> is the thermal diffusivity, <i>&Delta;t</i> the time step, and <i>h</i> the grid spacing. The explicit scheme is stable in two dimensions only for 0 &lt; <i>&alpha;</i> &le; 1/4, and the program warns when this is violated. All benchmarks use <i>h</i> = 1, <i>&Delta;t</i> = 0.1 and <i>&kappa;</i> = 1, so <i>&alpha;</i> = 0.1. Boundary cells hold a fixed temperature (Dirichlet conditions) in both buffers and are never written. Three initial conditions are available: a deterministic pattern ((<i>i</i>&middot;<i>j</i>) mod 39) &times; 2.5 used by all benchmarks, a hot central square on a uniform background, and a uniform field that must stay unchanged.</p>
+
+<h2><span class="n">4</span>Implementation</h2>
+<h3><span class="n">4.1</span>Data layout and time stepping</h3>
+<p>A grid is one contiguous row-major array of <code>double</code> values; cell (<i>i</i>, <i>j</i>) is at index <i>i</i>&middot;<i>Y</i> + <i>j</i>. The solver keeps two such arrays. Step <i>k</i> reads buffer <i>k</i> mod 2 and writes buffer (<i>k</i> + 1) mod 2, so the roles swap through the step parity alone and no data or pointers are copied. Because every step only reads the old buffer and only writes the new one, cell updates within a step are independent.</p>
+
+<h3><span class="n">4.2</span>Serial and parallel solvers</h3>
+<p>The serial solver (<code>simulate</code> and <code>forward</code>) walks the interior rows in order. The parallel solver opens one OpenMP parallel region for the whole run, so the thread pool is created once. Inside it, each time step is a single <code>#pragma omp for schedule(runtime)</code> loop over interior rows. With the default static schedule, each thread receives one contiguous block of about (<i>X</i> &minus; 2)/<i>P</i> rows (Figure 1). A thread reads its own rows plus one row above and one row below from the old buffer and writes only its own rows of the new buffer, so no locks or atomic operations are needed. The implicit barrier at the end of the loop is the only synchronization per step: no thread may start step <i>k</i> + 1 before every thread has finished writing step <i>k</i>.</p>
+
+<figure>
+<svg class="diagram" width="560" height="190" viewBox="0 0 560 190" xmlns="http://www.w3.org/2000/svg">
+  <!-- grid with boundary ring and four row blocks -->
+  <rect x="20" y="10" width="170" height="170" fill="#e6e6e6" stroke="#000" stroke-width="0.8"/>
+  <rect x="30" y="20" width="150" height="37.5" fill="#ffffff" stroke="#000" stroke-width="0.5"/>
+  <rect x="30" y="57.5" width="150" height="37.5" fill="#f2f2f2" stroke="#000" stroke-width="0.5"/>
+  <rect x="30" y="95" width="150" height="37.5" fill="#ffffff" stroke="#000" stroke-width="0.5"/>
+  <rect x="30" y="132.5" width="150" height="37.5" fill="#f2f2f2" stroke="#000" stroke-width="0.5"/>
+  <text x="105" y="42" text-anchor="middle">Thread 0</text>
+  <text x="105" y="80" text-anchor="middle">Thread 1</text>
+  <text x="105" y="117" text-anchor="middle">Thread 2</text>
+  <text x="105" y="155" text-anchor="middle">Thread 3</text>
+  <!-- stencil at the top row of thread 2 block -->
+  <g stroke="#000" stroke-width="0.6">
+    <rect x="146" y="95" width="9" height="9" fill="#555"/>
+    <rect x="146" y="86" width="9" height="9" fill="#fff"/>
+    <rect x="146" y="104" width="9" height="9" fill="#fff"/>
+    <rect x="137" y="95" width="9" height="9" fill="#fff"/>
+    <rect x="155" y="95" width="9" height="9" fill="#fff"/>
+  </g>
+  <line x1="166" y1="90" x2="215" y2="72" stroke="#000" stroke-width="0.5"/>
+  <!-- legend / notes -->
+  <text x="220" y="62">Five-point stencil at the first row of a block:</text>
+  <text x="220" y="75">the cell above belongs to the neighbouring block,</text>
+  <text x="220" y="88">so it is read from the old buffer, never written.</text>
+  <rect x="220" y="112" width="10" height="10" fill="#e6e6e6" stroke="#000" stroke-width="0.5"/>
+  <text x="236" y="121">Fixed boundary (Dirichlet), never updated</text>
+  <rect x="220" y="132" width="10" height="10" fill="#fff" stroke="#000" stroke-width="0.5"/>
+  <text x="236" y="141">Interior rows, split into P contiguous blocks</text>
+  <text x="220" y="163" class="mono">#pragma omp for schedule(runtime)</text>
+  <text x="220" y="175" class="small">static default: block of about (X &#8722; 2)/P rows per thread</text>
+</svg>
+<figcaption><span class="lab">Figure 1.</span> Row-block decomposition of the grid for <i>P</i> = 4 threads.</figcaption>
+</figure>
+
+<h3><span class="n">4.3</span>Correctness checks</h3>
+<p>The <code>--validate</code> option reruns the same case with the serial solver and computes the maximum absolute difference</p>
+<math display="block"><msub><mi>e</mi><mi>&infin;</mi></msub><mo>=</mo><munder><mo movablelimits="false">max</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></munder><mo>|</mo><msubsup><mi>T</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mtext>parallel</mtext></msubsup><mo>&minus;</mo><msubsup><mi>T</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mtext>serial</mtext></msubsup><mo>|</mo><mo>&le;</mo><msup><mn>10</mn><mrow><mo>&minus;</mo><mn>10</mn></mrow></msup><mo>.</mo></math>
+<p>It also checks that every boundary cell keeps its fixed value, that a uniform initial field stays uniform, and that <i>&alpha;</i> is inside the stability range. The file <code>configs/correctness.json</code> defines 13 cases covering square and rectangular grids, 1, 2 and 4 threads, all three schedules, two grid spacings, and the smallest grids (3 &times; 3 and 2 &times; 2).</p>
+
+<h2><span class="n">5</span>Optimizations</h2>
+<p>The first complete version of the solver passed every correctness test but was slow. A serial 1024 &times; 1024 run of 200 steps took 1.97 s, about 9.4 ns per cell update, for a loop that does five loads, one store and six floating-point operations per cell. A <code>gprof</code> profile of that version (Table 1) shows that most of the time went into function calls, not arithmetic.</p>
+
+<table class="bt">
+  <caption><span class="lab">Table 1.</span> <code>gprof</code> flat profile of the serial solver before and after optimization (1024 &times; 1024, 100 steps, <code>-O2 -pg</code>).</caption>
+  <thead><tr><th>Version</th><th>Function</th><th class="r">Calls</th><th class="r">Share of samples</th></tr></thead>
+  <tbody>
+    <tr><td>Before</td><td><code>grid_fetch</code> (one call per neighbour read)</td><td class="r">522,242,000</td><td class="r">41.9%</td></tr>
+    <tr><td></td><td>per-cell helper <code>forward_cell</code><sup>a</sup></td><td class="r">104,448,401</td><td class="r">23.4%</td></tr>
+    <tr><td></td><td><code>grid_store</code> (one call per write)</td><td class="r">104,448,400</td><td class="r">7.3%</td></tr>
+    <tr><td></td><td><code>forward</code> (loop body)</td><td class="r">100</td><td class="r">7.3%</td></tr>
+    <tr><td></td><td>other (call stubs, start-up)</td><td class="r"></td><td class="r">20.2%</td></tr>
+    <tr class="sep"><td>Before</td><td>total sampled time</td><td class="r"></td><td class="r">1.24 s</td></tr>
+    <tr class="sep"><td>After</td><td><code>forward</code> (all work inlined)</td><td class="r">100</td><td class="r">100% of 0.12 s</td></tr>
+  </tbody>
+</table>
+<p style="font-size:9pt"><sup>a</sup> <code>gprof</code> listed these samples under a neighbouring symbol; the call count, 1022<sup>2</sup> &times; 100 interior updates, identifies the per-cell helper.</p>
+
+<p>Five changes were made, in the order below. A binary was saved after each one so that its effect could be measured on its own (Section 5.6). None of them changes the numerical result: the update expression keeps the same operation order, and the build uses <code>-std=c17</code>, under which GCC does not contract <i>a</i> + <i>b</i>&middot;<i>c</i> into a fused multiply-add. The final grids are bit-for-bit identical to those of the original code, which we confirmed by comparing the full printed grids of both versions.</p>
+
+<h3><span class="n">5.1</span>O1: Contiguous row blocks instead of <code>collapse(2)</code></h3>
+<p>The stencil loop used <code>#pragma omp for collapse(2)</code>, which merges the <i>i</i> and <i>j</i> loops into one iteration space. Each thread then has to recover <i>i</i> and <i>j</i> with a division and a modulo, the inner loop is no longer a simple loop the compiler can vectorize, and with <code>dynamic</code> or <code>guided</code> schedules two threads can write parts of the same 64-byte cache line (false sharing). We removed <code>collapse(2)</code> so that the loop is split over rows only, which is the row-block decomposition described in Sections 3 and 6 of the proposal. The same change was made to the parallel initialization loop.</p>
+
+<h3><span class="n">5.2</span>O2: Direct row-pointer indexing</h3>
+<p>Every cell update called <code>grid_fetch</code> five times and <code>grid_store</code> once. These functions live in <code>grid.c</code> while the stencil lives in <code>state.c</code>, so the compiler could not inline them, and each call also checked array bounds. The new kernel works on one row at a time:</p>
+<pre style="font-family:var(--mono); font-size:9pt; line-height:1.3; margin:4pt 0 8pt 12pt;">static inline void forward_row(const double *restrict up, const double *restrict mid,
+                               const double *restrict down, double *restrict out,
+                               size_t y, double alpha) {
+    for (size_t j = 1; j &lt; y - 1; j++) {
+        double T = mid[j];
+        out[j] = T + alpha * (up[j] + down[j] + mid[j - 1] + mid[j + 1] - (4 * T));
+    }
+}</pre>
+<p>The <code>restrict</code> qualifiers tell the compiler that the output row does not overlap the input rows. GCC now inlines the function and vectorizes the loop with 256-bit AVX2 instructions (reported by <code>-fopt-info-vec</code>), processing four cells per instruction. The serial and parallel solvers call the same function, so both benefit and the serial baseline stays a fair reference. The bounds checks are not needed here because the loop limits keep every index inside the grid.</p>
+
+<h3><span class="n">5.3</span>O3: One barrier per time step</h3>
+<p>After the stencil loop, each step also ran <code>#pragma omp single</code> to update the step counter. That construct has its own implicit barrier, so every step paid for two barriers: 2,000 barriers for a 1,000-step run. The counter is only needed at the end, so it is now set once after the time loop (<code>states[K &amp; 1].k += K</code>), inside the <code>single</code> that already stops the timer. Each step now has exactly one barrier, the minimum this double-buffered scheme allows. Figure 2 shows the difference.</p>
+
+<figure>
+<svg class="diagram" width="560" height="150" viewBox="0 0 560 150" xmlns="http://www.w3.org/2000/svg">
+  <text x="10" y="14" font-weight="bold">Before: two barriers per step</text>
+  <g fill="#d9d9d9" stroke="#000" stroke-width="0.5">
+    <rect x="60" y="22" width="150" height="9"/><rect x="60" y="34" width="135" height="9"/><rect x="60" y="46" width="160" height="9"/><rect x="60" y="58" width="128" height="9"/>
+  </g>
+  <line x1="224" y1="18" x2="224" y2="70" stroke="#000" stroke-width="1.4"/>
+  <rect x="230" y="22" width="22" height="9" fill="#777" stroke="#000" stroke-width="0.5"/>
+  <line x1="258" y1="18" x2="258" y2="70" stroke="#000" stroke-width="1.4"/>
+  <g fill="#d9d9d9" stroke="#000" stroke-width="0.5">
+    <rect x="264" y="22" width="150" height="9"/><rect x="264" y="34" width="135" height="9"/><rect x="264" y="46" width="160" height="9"/><rect x="264" y="58" width="128" height="9"/>
+  </g>
+  <line x1="428" y1="18" x2="428" y2="70" stroke="#000" stroke-width="1.4"/>
+  <rect x="434" y="22" width="22" height="9" fill="#777" stroke="#000" stroke-width="0.5"/>
+  <line x1="462" y1="18" x2="462" y2="70" stroke="#000" stroke-width="1.4"/>
+  <text x="12" y="30" class="small">Thread 0</text><text x="12" y="42" class="small">Thread 1</text><text x="12" y="54" class="small">Thread 2</text><text x="12" y="66" class="small">Thread 3</text>
+
+  <text x="10" y="92" font-weight="bold">After: one barrier per step</text>
+  <g fill="#d9d9d9" stroke="#000" stroke-width="0.5">
+    <rect x="60" y="100" width="150" height="9"/><rect x="60" y="112" width="135" height="9"/><rect x="60" y="124" width="160" height="9"/><rect x="60" y="136" width="128" height="9"/>
+    <rect x="230" y="100" width="150" height="9"/><rect x="230" y="112" width="135" height="9"/><rect x="230" y="124" width="160" height="9"/><rect x="230" y="136" width="128" height="9"/>
+  </g>
+  <line x1="224" y1="96" x2="224" y2="148" stroke="#000" stroke-width="1.4"/>
+  <line x1="394" y1="96" x2="394" y2="148" stroke="#000" stroke-width="1.4"/>
+  <text x="12" y="108" class="small">Thread 0</text><text x="12" y="120" class="small">Thread 1</text><text x="12" y="132" class="small">Thread 2</text><text x="12" y="144" class="small">Thread 3</text>
+
+  <rect x="478" y="22" width="12" height="8" fill="#d9d9d9" stroke="#000" stroke-width="0.5"/><text x="494" y="29" class="small">stencil rows</text>
+  <rect x="478" y="36" width="12" height="8" fill="#777" stroke="#000" stroke-width="0.5"/><text x="494" y="43" class="small">omp single</text>
+  <line x1="484" y1="50" x2="484" y2="62" stroke="#000" stroke-width="1.4"/><text x="494" y="59" class="small">barrier</text>
+</svg>
+<figcaption><span class="lab">Figure 2.</span> Two time steps on four threads. Each barrier makes all threads wait for the slowest one.</figcaption>
+</figure>
+
+<h3><span class="n">5.4</span>O4: Parallel first-touch initialization</h3>
+<p>In parallel mode the grids were still initialized by one thread. Linux assigns a physical page to the thread that first writes it, and a parallel initialization also spreads the start-up work. Section 3 of the proposal already called for threads to initialize their own rows, and <code>grid_init_mode_parallel</code> existed but was never called. Parallel runs now use it, with the same thread team and schedule as the stencil loop, so each thread first touches the rows it will later update. Serial runs and the serial validation reference still use the serial initializer. This work happens before the timer starts, so it does not change the reported stencil times; it does cut the set-up time of a 4096 &times; 4096 run (Table 2).</p>
+
+<table class="bt">
+  <caption><span class="lab">Table 2.</span> Start-up time (allocation and initialization of both 4096 &times; 4096 buffers, no time steps), mean of 5 runs.</caption>
+  <thead><tr><th>Threads</th><th class="r">Serial init (s)</th><th class="r">Parallel init (s)</th><th class="r">Change</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td class="r">0.149</td><td class="r">0.144</td><td class="r">same</td></tr>
+    <tr><td>4</td><td class="r">0.191</td><td class="r">0.086</td><td class="r">2.2&times; faster</td></tr>
+    <tr><td>8</td><td class="r">0.155</td><td class="r">0.077</td><td class="r">2.0&times; faster</td></tr>
+  </tbody>
+</table>
+<p>The test machine has a single memory controller (one NUMA node), so first-touch placement cannot make memory accesses faster here. On a two-socket machine it would also keep each thread's rows in its local memory.</p>
+
+<h3><span class="n">5.5</span>O5: Bulk copy in <code>grid_copy</code></h3>
+<p><code>grid_copy</code> copied a grid one cell at a time through <code>grid_fetch</code> and <code>grid_store</code>. Since both grids are contiguous arrays of the same size, it is now a single <code>memcpy</code>. This function is only used when a grid is loaded from a file or from another grid, so it does not appear in the benchmarks.</p>
+
+<h3><span class="n">5.6</span>Measured effect of each change</h3>
+<p>Table 3 and Figure 3 show the mean of three runs for each intermediate version on two problem sizes: 1024 &times; 1024 (16 MiB for both buffers, slightly larger than the 12 MiB L3 cache) and 4096 &times; 4096 (256 MiB, far larger than any cache).</p>
+
+<table class="bt full" style="font-size:8.8pt">
+  <caption><span class="lab">Table 3.</span> Mean time in seconds (&plusmn; sample standard deviation, 3 runs) after each optimization.</caption>
+  <thead>
+    <tr><th rowspan="2">Version</th><th class="r" colspan="3" style="text-align:center">1024 &times; 1024, 200 steps</th><th class="r" colspan="3" style="text-align:center">4096 &times; 4096, 20 steps</th></tr>
+    <tr><th class="r">Serial</th><th class="r">P = 4</th><th class="r">P = 8</th><th class="r">Serial</th><th class="r">P = 4</th><th class="r">P = 8</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Original</td><td class="r">1.972 &plusmn; 0.005</td><td class="r">0.605 &plusmn; 0.022</td><td class="r">1.171 &plusmn; 0.078</td><td class="r">3.509 &plusmn; 0.064</td><td class="r">1.496 &plusmn; 0.019</td><td class="r">1.749 &plusmn; 0.069</td></tr>
+    <tr><td>+ O1 row blocks</td><td class="r">2.333 &plusmn; 0.092</td><td class="r">1.084 &plusmn; 0.152</td><td class="r">1.328 &plusmn; 0.483</td><td class="r">3.562 &plusmn; 0.044</td><td class="r">1.625 &plusmn; 0.191</td><td class="r">1.674 &plusmn; 0.129</td></tr>
+    <tr><td>+ O2 direct indexing</td><td class="r">0.213 &plusmn; 0.009</td><td class="r">0.134 &plusmn; 0.005</td><td class="r">0.148 &plusmn; 0.008</td><td class="r">0.532 &plusmn; 0.013</td><td class="r">0.507 &plusmn; 0.003</td><td class="r">0.518 &plusmn; 0.006</td></tr>
+    <tr><td>+ O3 one barrier</td><td class="r">0.233 &plusmn; 0.012</td><td class="r">0.116 &plusmn; 0.005</td><td class="r">0.131 &plusmn; 0.001</td><td class="r">0.541 &plusmn; 0.039</td><td class="r">0.518 &plusmn; 0.019</td><td class="r">0.530 &plusmn; 0.013</td></tr>
+    <tr><td>+ O4, O5 (final)</td><td class="r">0.230 &plusmn; 0.032</td><td class="r">0.127 &plusmn; 0.005</td><td class="r">0.149 &plusmn; 0.018</td><td class="r">0.568 &plusmn; 0.054</td><td class="r">0.533 &plusmn; 0.007</td><td class="r">0.605 &plusmn; 0.038</td></tr>
+  </tbody>
+</table>
+
+<figure>
+<img src="figures/ablation.svg" alt="Bar chart of run time after each optimization for two grid sizes">
+<figcaption><span class="lab">Figure 3.</span> Run time after each optimization (log scale). Most of the gain comes from O2.</figcaption>
+</figure>
+
+<p>Four points stand out.</p>
+<ul>
+  <li><span class="lab">O2 gives almost all of the gain.</span> The serial time falls from 1.972 s to 0.230 s on 1024<sup>2</sup> (8.6&times;) and from 3.509 s to 0.568 s on 4096<sup>2</sup> (6.2&times;). With 4 threads, the 1024<sup>2</sup> case falls from 0.605 s to 0.127 s (4.8&times;).</li>
+  <li><span class="lab">O1 alone does not help.</span> Function calls still dominate, so removing <code>collapse(2)</code> changes little by itself; the serial column even got slower, although the serial code is identical in both versions, which points to a code-layout effect rather than to the change. O1 matters because it leaves the inner <i>j</i> loop as a plain loop, which O2 needs in order to vectorize.</li>
+  <li><span class="lab">O3 matters only when steps are short.</span> Versions O3 and O4/O5 run the same stencil code, yet differ by 5 to 15% in Table 3, which shows the noise level of a single comparison. To isolate the barrier cost we ran a 128 &times; 128 grid for 20,000 steps, where one step takes only about 2.4 &micro;s with 4 threads (5 runs each). Removing the second barrier made this run 1.12&times; faster with 4 threads and 1.09&times; faster with 8, about 0.3 &micro;s saved per step. With 2 threads the difference was within the noise.</li>
+  <li><span class="lab">On 4096<sup>2</sup>, the optimized code takes the same time with 1, 4 or 8 threads.</span> The original code scaled better (3.51 s to 1.50 s with 4 threads, a speedup of 2.3) only because it was so slow that the processor was the bottleneck. Once the kernel is fast, every step has to stream 256 MiB through memory, and memory bandwidth becomes the limit. Section 7.3 measures this directly.</li>
+</ul>
+<p>The P = 8 column has a larger spread than P = 4 in several rows. With 8 threads every hardware thread of the machine is busy, so when a background process is scheduled it delays one thread, and the barrier makes all others wait. Section 8 returns to this.</p>
+
+<h3><span class="n">5.7</span>Tried and rejected: streaming stores</h3>
+<p>Since the large grids are limited by memory traffic, we also tried non-temporal (streaming) stores, which write the new buffer without first reading its old contents into cache. In theory this cuts the traffic per cell from 24 to 16 bytes. GCC ignores the OpenMP <code>nontemporal</code> clause, so we wrote the kernel with AVX intrinsics (<code>_mm256_stream_pd</code>), keeping results bit-identical. It was slower in every case: 0.05&times; to 0.10&times; of the normal speed on 512<sup>2</sup>, which fits in cache, and 0.53&times; to 0.88&times; on 4096<sup>2</sup>. The likely reason is that the next step immediately reads the buffer that was just written, and streaming stores push that data out of the cache. The change was removed.</p>
+
+<h2><span class="n">6</span>Experimental Setup</h2>
+<p>All results in this report come from the machine in Table 4. It is not the machine listed in the proposal (an 8-core AMD Ryzen 7 7435HS under WSL). This one has half as many cores and runs Linux directly. It has 8 hardware threads, so runs with P = 8 use Hyper-Threading (two threads per core) and runs with P = 16 put two software threads on every hardware thread.</p>
+
+<table class="bt">
+  <caption><span class="lab">Table 4.</span> System and execution environment used for all measurements.</caption>
+  <thead><tr><th>Item</th><th>System specification</th></tr></thead>
+  <tbody>
+    <tr><td class="sans">Environment</td><td>Ubuntu 26.04.1 LTS, Linux kernel 7.0.0-44, native (no virtualization)</td></tr>
+    <tr><td class="sans">Compiler</td><td><code>gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0</code>; <code>-std=c17 -O3 -march=native -fopenmp</code></td></tr>
+    <tr><td class="sans">Processor</td><td>Intel Core i7-1165G7 (Tiger Lake), one socket; 2.8 GHz base, up to 4.7 GHz turbo</td></tr>
+    <tr><td class="sans">Cores / threads</td><td>4 physical cores; 2 threads per core; 8 logical processors</td></tr>
+    <tr><td class="sans">Cache hierarchy</td><td>L1d: 48 KiB/core; L1i: 32 KiB/core; L2: 1.25 MiB/core; L3: 12 MiB shared; 64-byte lines</td></tr>
+    <tr><td class="sans">Memory</td><td>16 GB (15.5 GB visible to Linux); one NUMA node</td></tr>
+    <tr><td class="sans">Measured bandwidth</td><td>STREAM-style test (<code>scripts/bandwidth.c</code>, 256 MiB arrays): copy 10.6 to 11.1 GB/s, triad 12.2 to 12.4 GB/s, for 1 to 16 threads</td></tr>
+    <tr><td class="sans">Instruction sets</td><td>SSE4.2, AVX2, FMA3, AVX-512F, AES, SHA</td></tr>
+    <tr><td class="sans">Measurement tools</td><td><code>omp_get_wtime()</code>, <code>gprof</code>; <code>perf</code> is installed but blocked by the kernel setting <code>perf_event_paranoid = 4</code></td></tr>
+  </tbody>
+</table>
+
+<p>The experiments follow Section 8 of the proposal:</p>
+<ul>
+  <li>Every configuration runs three times; tables report the mean and the sample standard deviation.</li>
+  <li>The serial solver runs on the same grid with the same flags to give <i>T<sub>S</sub></i>. Each grid size has its own serial reference.</li>
+  <li>The timer covers only the time-stepping loop. Allocation, initialization, validation and output are excluded.</li>
+  <li>Threads are pinned with <code>OMP_PROC_BIND=close</code> and <code>OMP_PLACES=cores</code>. The default schedule is <code>static</code>.</li>
+  <li>All runs use the <code>default</code> initial pattern, <i>&alpha;</i> = 0.1, and a fixed number of steps (no early stopping).</li>
+  <li>Runs were made one after another by <code>scripts/benchmark.sh</code> from the JSON files in <code>configs/</code>. The raw timings and machine details are saved in <code>results/raw/</code>.</li>
+</ul>
+<p>Two conditions affect the numbers and should be kept in mind. First, the laptop was running a normal desktop session (a web browser and a code editor) with a load average of about 1.5 before the runs. (The higher load values in the saved metadata files include our own preceding benchmark runs.) Second, the processor boosts above its base clock only for a short time; under continuous load it settled at about 2.9 GHz on all cores at around 66 &deg;C. As a result, the first run of a series can be faster than the ones that follow.</p>
+
+<table class="bt full">
+  <caption><span class="lab">Table 5.</span> Evaluation metrics and definitions.</caption>
+  <thead><tr><th>Metric</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td class="sans">Execution time</td><td>Serial <i>T<sub>S</sub></i> and parallel <i>T<sub>P</sub></i> with <i>P</i> threads, measured with <code>omp_get_wtime()</code></td></tr>
+    <tr><td class="sans">Speedup / efficiency</td><td><i>S<sub>P</sub></i> = <i>T<sub>S</sub></i> / <i>T<sub>P</sub></i>; &nbsp; <i>E<sub>P</sub></i> = <i>S<sub>P</sub></i> / <i>P</i></td></tr>
+    <tr><td class="sans">Parallel overhead</td><td><i>O<sub>P</sub></i> = <i>P</i>&middot;<i>T<sub>P</sub></i> &minus; <i>T<sub>S</sub></i>: total thread time not spent on useful work (waiting, synchronization, contention)</td></tr>
+    <tr><td class="sans">Strong scaling</td><td>Fixed grid (4096 &times; 4096), growing <i>P</i>; compared with Amdahl, <i>S</i>(<i>P</i>) = 1 / [<i>f</i> + (1 &minus; <i>f</i>)/<i>P</i>]</td></tr>
+    <tr><td class="sans">Weak scaling</td><td>About 1,048,576 cells per thread; weak efficiency <i>T</i><sub>1</sub> / <i>T<sub>P</sub></i>; compared with Gustafson, <i>S<sub>G</sub></i>(<i>P</i>) = <i>P</i> &minus; <i>f</i>(<i>P</i> &minus; 1)</td></tr>
+    <tr><td class="sans">Serial fraction <i>f</i></td><td>Least-squares fit of the model to the measured speedups (<code>analysis/analyze.py</code>)</td></tr>
+    <tr><td class="sans">Effective bandwidth</td><td><i>B</i> = 16 (<i>X</i> &minus; 2)(<i>Y</i> &minus; 2) <i>K</i> / <i>T</i>: one 8-byte read and one 8-byte write per cell update, the same counting rule as the STREAM benchmark</td></tr>
+    <tr><td class="sans">Variability</td><td>Sample standard deviation over three runs</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="n">7</span>Results</h2>
+<h3><span class="n">7.1</span>Correctness</h3>
+<p>Table 6 lists the 13 cases from <code>configs/correctness.json</code>, run with the final code. Every case passes with <i>e</i><sub>&infin;</sub> = 0, which is stronger than the required 10<sup>&minus;10</sup>. This is expected: the serial and parallel solvers call the same row kernel, so each cell is computed with the same operations in the same order no matter how the rows are divided between threads. We also validated a 1001 &times; 777 grid with 8 threads under the static, dynamic and guided schedules (chunk size 7), again with <i>e</i><sub>&infin;</sub> = 0, and ran the test cases in a build with AddressSanitizer and UndefinedBehaviorSanitizer, which reported no errors.</p>
+
+<table class="bt full">
+  <caption><span class="lab">Table 6.</span> Correctness cases (<code>make test</code>). All boundary checks also pass.</caption>
+  <thead><tr><th>Case</th><th>Grid</th><th class="r">Steps</th><th class="r">P</th><th>Schedule</th><th>Initial condition</th><th class="r"><i>e</i><sub>&infin;</sub></th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Square, 1 thread</td><td>64 &times; 64</td><td class="r">100</td><td class="r">1</td><td>static</td><td>pattern</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Square, 2 threads</td><td>64 &times; 64</td><td class="r">100</td><td class="r">2</td><td>static</td><td>pattern</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Square, 4 threads</td><td>64 &times; 64</td><td class="r">100</td><td class="r">4</td><td>static</td><td>pattern</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Uniform invariance</td><td>64 &times; 64</td><td class="r">100</td><td class="r">4</td><td>static</td><td>uniform (stays uniform)</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Hot centre</td><td>64 &times; 64</td><td class="r">100</td><td class="r">4</td><td>static</td><td>hot centre</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Rectangular, wide</td><td>23 &times; 41</td><td class="r">50</td><td class="r">4</td><td>static</td><td>hot centre</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Rectangular, tall</td><td>41 &times; 23</td><td class="r">50</td><td class="r">4</td><td>static</td><td>pattern</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Fine spacing, <i>h</i> = 0.5</td><td>32 &times; 32</td><td class="r">50</td><td class="r">4</td><td>static</td><td>hot centre</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Coarse spacing, <i>h</i> = 2.0</td><td>32 &times; 32</td><td class="r">50</td><td class="r">4</td><td>static</td><td>pattern</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Dynamic schedule</td><td>64 &times; 64</td><td class="r">50</td><td class="r">4</td><td>dynamic, 16</td><td>hot centre</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Guided schedule</td><td>64 &times; 64</td><td class="r">50</td><td class="r">4</td><td>guided</td><td>pattern</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Smallest interior</td><td>3 &times; 3</td><td class="r">20</td><td class="r">4</td><td>static</td><td>hot centre</td><td class="r">0</td><td>pass</td></tr>
+    <tr><td>Boundary only</td><td>2 &times; 2</td><td class="r">20</td><td class="r">4</td><td>static</td><td>pattern</td><td class="r">0</td><td>pass</td></tr>
+  </tbody>
+</table>
+
+<h3><span class="n">7.2</span>Configurations C1, C2 and C3</h3>
+<p>Table 7 and Figure 4 give the results for the three configurations of the proposal, each over 1,000 time steps. A 512 &times; 512 grid, run the same way, is included for comparison: its two buffers (4 MiB) fit in the 12 MiB L3 cache, while those of C1 (16 MiB), C2 (64 MiB) and C3 (256 MiB) do not.</p>
+
+<table class="bt full long">
+  <caption><span class="lab">Table 7.</span> Strong-scaling results, 1,000 steps, static schedule, 3 runs each. <i>T</i> is the mean &plusmn; sample standard deviation; <i>B</i> is the effective bandwidth.</caption>
+  <thead><tr><th>Grid</th><th class="r">P</th><th class="r"><i>T</i> (s)</th><th class="r"><i>S<sub>P</sub></i></th><th class="r"><i>E<sub>P</sub></i></th><th class="r"><i>O<sub>P</sub></i> (s)</th><th class="r"><i>B</i> (GB/s)</th></tr></thead>
+  <tbody>
+    <tr class="sep"><td>C1, 1024<sup>2</sup></td><td class="r">serial</td><td class="r">1.117 &plusmn; 0.153</td><td class="r">1.00</td><td class="r">1.00</td><td class="r">0.00</td><td class="r">15.0</td></tr>
+    <tr><td></td><td class="r">1</td><td class="r">1.205 &plusmn; 0.249</td><td class="r">0.93</td><td class="r">0.93</td><td class="r">0.09</td><td class="r">13.9</td></tr>
+    <tr><td></td><td class="r">2</td><td class="r">0.895 &plusmn; 0.115</td><td class="r">1.25</td><td class="r">0.62</td><td class="r">0.67</td><td class="r">18.7</td></tr>
+    <tr><td></td><td class="r">4</td><td class="r">0.962 &plusmn; 0.207</td><td class="r">1.16</td><td class="r">0.29</td><td class="r">2.73</td><td class="r">17.4</td></tr>
+    <tr><td></td><td class="r">8</td><td class="r">0.840 &plusmn; 0.122</td><td class="r">1.33</td><td class="r">0.17</td><td class="r">5.61</td><td class="r">19.9</td></tr>
+    <tr><td></td><td class="r">16</td><td class="r">0.786 &plusmn; 0.039</td><td class="r">1.42</td><td class="r">0.09</td><td class="r">11.46</td><td class="r">21.3</td></tr>
+    <tr class="sep"><td>C2, 2048<sup>2</sup></td><td class="r">serial</td><td class="r">6.689 &plusmn; 0.052</td><td class="r">1.00</td><td class="r">1.00</td><td class="r">0.00</td><td class="r">10.0</td></tr>
+    <tr><td></td><td class="r">1</td><td class="r">6.521 &plusmn; 0.184</td><td class="r">1.03</td><td class="r">1.03</td><td class="r">-0.17</td><td class="r">10.3</td></tr>
+    <tr><td></td><td class="r">2</td><td class="r">6.379 &plusmn; 0.230</td><td class="r">1.05</td><td class="r">0.52</td><td class="r">6.07</td><td class="r">10.5</td></tr>
+    <tr><td></td><td class="r">4</td><td class="r">6.417 &plusmn; 0.102</td><td class="r">1.04</td><td class="r">0.26</td><td class="r">18.98</td><td class="r">10.4</td></tr>
+    <tr><td></td><td class="r">8</td><td class="r">6.857 &plusmn; 0.274</td><td class="r">0.98</td><td class="r">0.12</td><td class="r">48.16</td><td class="r">9.8</td></tr>
+    <tr><td></td><td class="r">16</td><td class="r">6.599 &plusmn; 0.159</td><td class="r">1.01</td><td class="r">0.06</td><td class="r">98.90</td><td class="r">10.1</td></tr>
+    <tr class="sep"><td>C3, 4096<sup>2</sup></td><td class="r">serial</td><td class="r">26.165 &plusmn; 0.441</td><td class="r">1.00</td><td class="r">1.00</td><td class="r">0.00</td><td class="r">10.2</td></tr>
+    <tr><td></td><td class="r">1</td><td class="r">25.793 &plusmn; 0.224</td><td class="r">1.01</td><td class="r">1.01</td><td class="r">-0.37</td><td class="r">10.4</td></tr>
+    <tr><td></td><td class="r">2</td><td class="r">25.393 &plusmn; 0.035</td><td class="r">1.03</td><td class="r">0.52</td><td class="r">24.62</td><td class="r">10.6</td></tr>
+    <tr><td></td><td class="r">4</td><td class="r">25.977 &plusmn; 0.438</td><td class="r">1.01</td><td class="r">0.25</td><td class="r">77.74</td><td class="r">10.3</td></tr>
+    <tr><td></td><td class="r">8</td><td class="r">29.041 &plusmn; 1.372</td><td class="r">0.90</td><td class="r">0.11</td><td class="r">206.16</td><td class="r">9.2</td></tr>
+    <tr><td></td><td class="r">16</td><td class="r">27.522 &plusmn; 0.207</td><td class="r">0.95</td><td class="r">0.06</td><td class="r">414.18</td><td class="r">9.7</td></tr>
+    <tr class="sep"><td>512<sup>2</sup></td><td class="r">serial</td><td class="r">0.103 &plusmn; 0.003</td><td class="r">1.00</td><td class="r">1.00</td><td class="r">0.00</td><td class="r">40.3</td></tr>
+    <tr><td></td><td class="r">1</td><td class="r">0.100 &plusmn; 0.000</td><td class="r">1.03</td><td class="r">1.03</td><td class="r">0.00</td><td class="r">41.6</td></tr>
+    <tr><td></td><td class="r">2</td><td class="r">0.054 &plusmn; 0.002</td><td class="r">1.91</td><td class="r">0.95</td><td class="r">0.01</td><td class="r">76.8</td></tr>
+    <tr><td></td><td class="r">4</td><td class="r">0.027 &plusmn; 0.002</td><td class="r">3.82</td><td class="r">0.96</td><td class="r">0.00</td><td class="r">154.0</td></tr>
+    <tr><td></td><td class="r">8</td><td class="r">0.031 &plusmn; 0.001</td><td class="r">3.39</td><td class="r">0.42</td><td class="r">0.14</td><td class="r">136.3</td></tr>
+    <tr><td></td><td class="r">16</td><td class="r">0.050 &plusmn; 0.003</td><td class="r">2.05</td><td class="r">0.13</td><td class="r">0.70</td><td class="r">82.7</td></tr>
+  </tbody>
+</table>
+
+<figure>
+<img src="figures/scaling.svg" alt="Run time, speedup and efficiency against thread count for C1, C2, C3 and a 512 by 512 grid">
+<figcaption><span class="lab">Figure 4.</span> Run time, speedup and efficiency against the number of threads. Only the grid that fits in cache scales.</figcaption>
+</figure>
+
+<p>The grids fall into three groups.</p>
+<ul>
+  <li><span class="lab">512<sup>2</sup>, fits in cache.</span> The speedup is 1.91 with 2 threads and 3.82 with 4, an efficiency of 0.95 to 0.96. With 8 threads it drops to 3.39 and with 16 to 2.05. Eight threads put two threads on each core; they share the core's vector units, so they add little to an already vectorized loop while each barrier now has to wait for more threads. Sixteen threads are more than the hardware can run at once, so the operating system time-slices them, and every barrier waits for whichever thread is not currently running.</li>
+  <li><span class="lab">C1, slightly larger than the cache.</span> The speedup is between 1.16 and 1.42. Part of each step is served from L3, so the effective bandwidth reaches 21 GB/s, above what main memory can deliver. C1 also had the largest spread between runs (standard deviation up to 0.25 s). Within each group of three runs the times tended to rise, for example 0.75, 0.97 and 1.17 s with 4 threads, as the processor fell from its boost clock to its sustained clock. The schedule experiment on the same grid size with 500 steps gave a steadier speedup of 1.80 with 4 threads (Section 7.6).</li>
+  <li><span class="lab">C2 and C3, far larger than the cache.</span> There is no speedup: <i>S<sub>P</sub></i> stays between 0.90 and 1.05 for every thread count. Section 7.3 explains why.</li>
+</ul>
+
+<h3><span class="n">7.3</span>Memory bandwidth</h3>
+<p>Figure 5 converts the run times into effective bandwidth <i>B</i> (Table 5) and compares it with the STREAM triad rate of the machine. For C2 and C3 the stencil moves 9.2 to 10.6 GB/s at every thread count, which is 75 to 86% of the triad rate. The triad rate itself does not grow with threads: one core already uses all the bandwidth this laptop's memory provides. Once that limit is reached, extra threads only wait for data.</p>
+<figure>
+<img src="figures/bandwidth.svg" alt="Effective bandwidth of the stencil against thread count, with the STREAM triad rate">
+<figcaption><span class="lab">Figure 5.</span> Effective bandwidth of the stencil. C2 and C3 sit just below the memory limit from the first thread; C1 exceeds it because part of its data stays in L3.</figcaption>
+</figure>
+<p>Both <i>B</i> and the STREAM numbers count 16 bytes per cell update. In hardware, each write first loads the cache line it writes into, so the real traffic is 24 bytes per update, or about 15 GB/s for C3. That is close to the real traffic of the triad test (about 16 GB/s), so the kernel leaves little room for further gains on this machine without reducing the number of bytes it moves.</p>
+
+<h3><span class="n">7.4</span>Strong scaling</h3>
+<p>Strong scaling keeps the 4096 &times; 4096 grid fixed (configuration C3) and varies <i>P</i> (Figure 6). Fitting Amdahl's law to the measured speedups gives a serial fraction of <i>f</i> = 1.00, the largest value the fit allows. Taken literally, this says the program is entirely serial, which is not true: there is no serial code inside the time loop. Amdahl's law assumes that the parallel part runs <i>P</i> times faster on <i>P</i> threads. That assumption fails when all threads share one memory bus, and the fitted <i>f</i> then measures the shared resource, not serial code. The overhead <i>O<sub>P</sub></i> = <i>P</i>&middot;<i>T<sub>P</sub></i> &minus; <i>T<sub>S</sub></i> stays close to (<i>P</i> &minus; 1)&middot;<i>T<sub>S</sub></i> (24.6, 77.7, 206 and 414 s for 2, 4, 8 and 16 threads): every extra thread spends the whole run waiting for memory.</p>
+<figure>
+<img src="figures/strong.svg" alt="Strong scaling speedup of C3 with Amdahl fit, and parallel overhead">
+<figcaption><span class="lab">Figure 6.</span> Strong scaling of C3: measured speedup with the fitted Amdahl curve (left) and parallel overhead (right).</figcaption>
+</figure>
+
+<h3><span class="n">7.5</span>Weak scaling</h3>
+<p>Weak scaling keeps about 1,048,576 cells per thread (Table 8). The proposal planned <i>P</i> = 1, 4 and 16; the repository configuration adds <i>P</i> = 8 with a 2896 &times; 2896 grid. In ideal weak scaling the run time would stay constant. Instead it grows faster than the number of threads: the 16-thread run on 4096<sup>2</sup> takes 19.1 times as long as the 1-thread run on 1024<sup>2</sup>, and the weak efficiency falls to 0.05 (Figure 7). The fitted Gustafson serial fraction is again <i>f</i> = 1.00. Weak scaling assumes that every added thread brings its own share of the resources. Here the total memory traffic grows with <i>P</i> while the bandwidth stays fixed, so the time grows with the total grid size. The growth is faster than 16 times because the smallest grid still benefits partly from the cache. The 1-thread run also had a large spread (&plusmn; 0.43 s).</p>
+
+<table class="bt">
+  <caption><span class="lab">Table 8.</span> Weak scaling, 1,000 steps, static schedule, 3 runs each.</caption>
+  <thead><tr><th class="r">P</th><th>Grid</th><th class="r">Cells per thread</th><th class="r"><i>T<sub>P</sub></i> (s)</th><th class="r"><i>T<sub>P</sub></i> / <i>T</i><sub>1</sub></th><th class="r">Weak efficiency</th></tr></thead>
+  <tbody>
+    <tr><td class="r">1</td><td>1024 &times; 1024</td><td class="r">1,048,576</td><td class="r">1.388 &plusmn; 0.426</td><td class="r">1.0</td><td class="r">1.000</td></tr>
+    <tr><td class="r">4</td><td>2048 &times; 2048</td><td class="r">1,048,576</td><td class="r">7.083 &plusmn; 0.054</td><td class="r">5.1</td><td class="r">0.196</td></tr>
+    <tr><td class="r">8</td><td>2896 &times; 2896</td><td class="r">1,048,352</td><td class="r">14.933 &plusmn; 0.336</td><td class="r">10.8</td><td class="r">0.093</td></tr>
+    <tr><td class="r">16</td><td>4096 &times; 4096</td><td class="r">1,048,576</td><td class="r">26.478 &plusmn; 0.818</td><td class="r">19.1</td><td class="r">0.052</td></tr>
+  </tbody>
+</table>
+<figure>
+<img src="figures/weak.svg" alt="Weak scaling time and efficiency">
+<figcaption><span class="lab">Figure 7.</span> Weak scaling: run time (left) and weak efficiency <i>T</i><sub>1</sub>/<i>T<sub>P</sub></i> (right).</figcaption>
+</figure>
+
+<h3><span class="n">7.6</span>Loop schedules</h3>
+<p>Table 9 and Figure 8 compare OpenMP schedules on a 1024 &times; 1024 grid over 500 steps. With 4 threads, every schedule except one finishes within 10% of the others. The default static schedule is the fastest with 4 threads (speedup 1.80), as expected when every row costs the same: each thread gets one contiguous block with no run-time bookkeeping. Guided and chunked dynamic schedules come close because their chunks are still large. Dynamic scheduling with the default chunk of one row is slower than the serial code with 2 or more threads (speedup 0.77 to 0.83). It hands out all 1,022 rows of every step one at a time through a shared counter, and neighbouring rows end up on different cores, so a row loaded into one core's cache is not reused by the thread that needs it next.</p>
+
+<table class="bt full">
+  <caption><span class="lab">Table 9.</span> Mean time in seconds for each schedule (1024 &times; 1024, 500 steps, 3 runs each), and speedup at P = 4.</caption>
+  <thead><tr><th>Schedule</th><th class="r">Serial</th><th class="r">P = 2</th><th class="r">P = 4</th><th class="r">P = 8</th><th class="r">P = 16</th><th class="r"><i>S</i><sub>4</sub></th></tr></thead>
+  <tbody>
+    <tr><td>static (default chunk)</td><td class="r">0.508</td><td class="r">0.387</td><td class="r">0.283</td><td class="r">0.305</td><td class="r">0.381</td><td class="r">1.80</td></tr>
+    <tr><td>static, chunk 64</td><td class="r">0.494</td><td class="r">0.384</td><td class="r">0.279</td><td class="r">0.291</td><td class="r">0.330</td><td class="r">1.77</td></tr>
+    <tr><td>guided (default)</td><td class="r">0.503</td><td class="r">0.378</td><td class="r">0.286</td><td class="r">0.312</td><td class="r">0.380</td><td class="r">1.76</td></tr>
+    <tr><td>guided, chunk 32</td><td class="r">0.467</td><td class="r">0.446</td><td class="r">0.280</td><td class="r">0.297</td><td class="r">0.335</td><td class="r">1.67</td></tr>
+    <tr><td>dynamic, chunk 256</td><td class="r">0.465</td><td class="r">0.385</td><td class="r">0.274</td><td class="r">0.338</td><td class="r">0.451</td><td class="r">1.70</td></tr>
+    <tr><td>dynamic, chunk 32</td><td class="r">0.478</td><td class="r">0.445</td><td class="r">0.301</td><td class="r">0.313</td><td class="r">0.330</td><td class="r">1.59</td></tr>
+    <tr><td>dynamic (chunk 1)</td><td class="r">0.472</td><td class="r">0.610</td><td class="r">0.576</td><td class="r">0.587</td><td class="r">0.571</td><td class="r">0.82</td></tr>
+  </tbody>
+</table>
+<figure>
+<img src="figures/schedules.svg" alt="Bar chart of run time for each OpenMP schedule">
+<figcaption><span class="lab">Figure 8.</span> Run time for each schedule. Only dynamic scheduling with a chunk of one row is slower than serial.</figcaption>
+</figure>
+
+<h2><span class="n">8</span>Discussion</h2>
+<p><span class="lab">Expected and measured behaviour.</span> The proposal expected memory bandwidth to limit the gains as the thread count rises, with little benefit from 8 to 16 threads. The measurements confirm this, and the effect is stronger than expected. On this laptop the bandwidth limit is reached by a single thread for every grid larger than the cache, so C2 and C3 show no speedup at all. The measured triad rate of 12.3 GB/s is low for this processor, which supports two memory channels. We could not read the memory configuration without administrator rights, but the number suggests that the laptop runs its memory in single-channel mode. The machine in the proposal (8 cores, two channels of DDR5-4800) should give C2 and C3 more room to scale.</p>
+<p><span class="lab">Faster code scales worse.</span> The original code reached a speedup of 2.3 with 4 threads on 4096<sup>2</sup>; the optimized code reaches 1.0. Yet the optimized code is 2.8 times faster at 4 threads (0.533 s against 1.496 s) and 6.2 times faster serially. The original code spent its time on function calls, which do scale with cores; once that waste is gone, the memory bus is the only thing left to wait for. A speedup figure should therefore always be read together with the absolute run time.</p>
+<p><span class="lab">Hyper-Threading and oversubscription.</span> Using 8 or 16 threads never beat 4 threads in any experiment. On the memory-bound grids, 8 threads were up to 12% slower than 4 (C3: 29.0 s against 26.0 s) and varied more between runs. Since every step ends with a barrier, the step takes as long as its slowest thread. With all hardware threads in use, a single background process that takes a core delays the whole team. On this machine the best setting is one thread per physical core (<i>P</i> = 4) with the static schedule.</p>
+<p><span class="lab">Measurement quality.</span> The laptop ran a normal desktop session during the experiments, and its clock speed changes with temperature. We repeated the ablation and the C1 to C3 suite after noticing that our own editing activity had overlapped the first attempt; in the second runs, reported here, every C2 and C3 measurement has a standard deviation below 5% of its mean. C1 and the single-thread weak-scaling run remain the noisiest results, and their exact speedups should be treated with caution. The conclusions about the memory limit do not depend on them: they rest on C2 and C3.</p>
+
+<h2><span class="n">9</span>Conclusions and Future Work</h2>
+<p>The project now has a serial and an OpenMP solver that agree exactly on every test case. The most important optimization was the simplest one: removing six function calls per cell made the kernel 6 to 9 times faster and let the compiler vectorize it. Row-block partitioning, a single barrier per step, parallel first-touch initialization and a bulk copy complete the changes; one further idea, streaming stores, was measured and rejected.</p>
+<p>On the test laptop, the optimized solver scales well (3.8 times on 4 cores) only while the grid fits in cache. For the proposal's configurations C1 to C3 it runs at the speed of main memory from the first thread, so adding threads does not help. The recommended settings for this machine are 4 threads with the static schedule.</p>
+<p>Three steps would extend this work:</p>
+<ol>
+  <li><span class="lab">Temporal blocking.</span> Advancing a cache-sized tile of the grid by several time steps before moving on would reduce the memory traffic per step, which is the only way to speed up C2 and C3 on this machine.</li>
+  <li><span class="lab">The proposal's machine.</span> Repeating the experiments on the 8-core Ryzen system with dual-channel DDR5 would test how far scaling improves with more bandwidth.</li>
+  <li><span class="lab">Hardware counters.</span> With <code>perf</code> enabled (it needs administrator rights on this laptop), cache-miss and memory-traffic counts would confirm the bandwidth analysis directly.</li>
+</ol>
+
+<h2><span class="n">10</span>Team Responsibilities and AI-Use Disclosure</h2>
+<table class="ident names" style="margin-left:0">
+  <tr><td style="width:170pt">Syed Affan Basit</td><td>Parallel grid initialization, data management, OpenMP implementation.</td></tr>
+  <tr><td style="width:170pt">Muhammad Saad Bin Khalid</td><td>Performance measurement, design and execution of experiments (C1, C2, C3).</td></tr>
+  <tr><td style="width:170pt">Muhammad Hadi Abbas</td><td>Serial implementation, optimizations, reporting, and results.</td></tr>
+</table>
+<p><span class="lab">AI-use disclosure.</span> Generative AI assisted with implementing and measuring the optimizations in Section 5, running the benchmark suites, and preparing this document. The authors reviewed the code changes, checked the results against the serial reference, and finalized the analysis and conclusions.</p>
+
+<h2><span class="n">A</span>Reproducing the Results</h2>
+<p>From the repository root, on a Linux machine with <code>gcc</code>, <code>jq</code>, <code>python3</code> and <code>matplotlib</code>:</p>
+<pre style="font-family:var(--mono); font-size:9pt; line-height:1.35; margin:4pt 0 8pt 12pt;">make &amp;&amp; make test                      # build and run the 13 correctness cases
+make benchmark &amp;&amp; make weak &amp;&amp; make schedules
+make analyze                           # results/processed/&lt;suite&gt;/summary.csv and .md
+gcc -O3 -march=native -fopenmp scripts/bandwidth.c -o build/bandwidth
+(echo threads,copy_GBs,triad_GBs; for p in 1 2 4 8 16; do
+   OMP_NUM_THREADS=$p OMP_PROC_BIND=close OMP_PLACES=cores build/bandwidth; done) \
+   &gt; results/raw/bandwidth.csv
+python3 report/make_figures.py         # report/figures/*.svg
+google-chrome --headless --no-pdf-header-footer \
+   --print-to-pdf=report/report.pdf report/report.html</pre>
+<p>The ablation in Section 5.6 used binaries built from the intermediate versions of <code>src/state.c</code>, <code>src/heat.c</code> and <code>src/grid.c</code>, run with the same settings (<code>results/raw/ablation.csv</code>). The strong-scaling results in Section 7.4 reuse configuration C3 from <code>make benchmark</code>, since <code>configs/strong_scaling.json</code> describes the same runs.</p>
+
+</body>
+</html>

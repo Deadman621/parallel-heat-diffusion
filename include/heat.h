@@ -29,6 +29,7 @@ typedef struct Heat {
     double hot_value;           // central hot region temperature for HOT_CENTER
 
     bool verbose;               // print grid at each step (disabled for benchmarks)
+    bool parallel_init;         // threads first-touch their own rows during initialization
     heat_timer_t timer;         // stencil-only execution timer
 
     state_t states[2]; // use only two states for propagation
